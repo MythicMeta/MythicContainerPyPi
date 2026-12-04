@@ -140,6 +140,14 @@ async def checkIfCallbacksAlive(msg: bytes) -> bytes:
         return ujson.dumps(response).encode()
 
 
+async def _parse_task_arguments(args: MythicCommandBase.TaskArguments) -> None:
+    try:
+        await args.parse_arguments()
+    except SystemExit as error:
+        logger.exception(f"{error}")
+        raise ValueError(f"Argument parser exited with status {error.code}") from error
+
+
 async def initialize_task(
         command_class: MythicCommandBase.CommandBase,
         message_json: dict,
@@ -166,9 +174,9 @@ async def initialize_task(
                 try:
                     await task.args.parse_dictionary(ujson.loads(message_json["task"]["params"]))
                 except Exception as parseError:
-                    await task.args.parse_arguments()
+                    await _parse_task_arguments(task.args)
             else:
-                await task.args.parse_arguments()
+                await _parse_task_arguments(task.args)
         else:
             try:
                 dictionary = ujson.loads(message_json["task"]["params"])
@@ -252,9 +260,9 @@ async def verifyTaskArgs(
                 try:
                     await task.args.parse_dictionary(ujson.loads(task.Task.Params))
                 except Exception as parsingError:
-                    await task.args.parse_arguments()
+                    await _parse_task_arguments(task.args)
             else:
-                await task.args.parse_arguments()
+                await _parse_task_arguments(task.args)
         else:
             try:
                 dictionary = ujson.loads(task.Task.Params)
